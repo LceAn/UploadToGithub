@@ -1,0 +1,18 @@
+# 更新日志
+
+本文件记录 UploadToGithub 的重要变更，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
+
+## [未发布] - 2026-08-30
+
+### 新增
+- 新增 `CHANGELOG.md` 与 `ROADMAP.md`。
+- README 增加文档索引。
+
+### 说明
+- 本次为文档整理，脚本行为与测试未改动。
+
+## 历史概要
+
+- 2026-08-05 `security: isolate git command arguments` — Git 参数数组化传递，不经 Shell，避免注入。
+- 2026-07-28 `docs: standardize README structure` — 标准化 README 结构。
+- 2026-03-06 v2.0.0 更新总结（UPDATE_SUMMARY.md）。

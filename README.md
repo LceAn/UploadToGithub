@@ -61,3 +61,11 @@ python -m unittest discover -s tests -v
 - 维护节奏：按月检查 Git 行为、凭据显示和依赖版本
 - 相关仓库：未发现功能相同、可直接合并的仓库
 - 维护边界：归档、删除、历史重写或强制推送需单独确认
+
+---
+
+## 文档
+
+- [CHANGELOG.md](CHANGELOG.md) — 更新日志
+- [ROADMAP.md](ROADMAP.md) — 未来更新计划
+- [UPDATE_SUMMARY.md](UPDATE_SUMMARY.md) — v2.0.0 更新总结
