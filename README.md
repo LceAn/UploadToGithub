@@ -1,71 +1,123 @@
 # UploadToGithub
 
-交互式 Git 提交与推送助手。它检查当前仓库、Git 用户和 `origin`，展示待提交文件，并根据用户选择暂存、提交和推送。
+> An interactive Python assistant that checks the current Git repository, shows what will be committed, then stages, commits and pushes your changes.
 
-## 安装与运行
+[![CI](https://github.com/LceAn/UploadToGithub/actions/workflows/test.yml/badge.svg)](https://github.com/LceAn/UploadToGithub/actions/workflows/test.yml)
+[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-3776ab.svg)](#requirements)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-需要 Python 3.9+ 和 Git：
+English · [简体中文](README.zh-CN.md)
+
+UploadToGithub is a command-line helper for people who commit and push from a local working copy and want a visible checkpoint before anything leaves their machine. It runs four pre-flight checks (Git installed, Git identity configured, inside a repository, `origin` remote present), prints a status table of the repository, asks which staging mode to use and for a commit message, then runs plain `git add`, `git commit` and `git push`. Every Git call passes an argument list and never goes through a shell, and the tool has no force-push, history-rewrite or remote-modification path. The interface is interactive and its prompts and table labels are in Chinese.
+
+## Features
+
+- Pre-flight checks: `git` available, `user.name` and `user.email` set, current directory inside a Git work tree, `origin` remote configured. Any failure stops the script before a single Git write.
+- Repository summary table (PrettyTable): Git version, current branch, remote URL, staged files, unstaged changes, untracked files (first five shown) and Git user.
+- Two staging modes: changed files only (`git add --ignore-removal .`) or all files including deletions (`git add -A`).
+- Automatic `.gitignore` update: appends missing entries from a built-in exclusion list before staging.
+- Colored console output via colorama (banner, dividers, success and error markers).
+- Git commands run from argument lists without a shell, with a 30-second timeout per command; the commit message is passed as a single `-m` argument.
+- HTTPS remote URLs are shown with embedded credentials removed.
+- Stops without creating a commit when nothing is staged.
+- Startup update check against the project's latest GitHub release; a newer tag only produces a warning.
+
+## Requirements
+
+- Python 3.9 or newer (CI runs 3.11).
+- Git installed and configured with `user.name` and `user.email`, and an `origin` remote in the target repository.
+- Python packages from `requirements.txt`: `prettytable>=3.10,<4`, `colorama>=0.4.6,<1`, `requests>=2.32,<3`.
+
+## Quick Start
 
 ```bash
 git clone https://github.com/LceAn/UploadToGithub.git
 cd UploadToGithub
 python3 -m venv .venv
-source .venv/bin/activate
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 python upload_to_github.py
 ```
 
-脚本必须在准备提交的 Git 工作区内运行。若把脚本复制到其他仓库，首次运行会将脚本名、`.env`、日志和常见 Python 缓存补入该仓库的 `.gitignore`。
+Run the script from inside the Git working tree you want to publish. If you copy `upload_to_github.py` into another repository, the first run appends the script name, `.env`, `*.log` and common Python cache patterns to that repository's `.gitignore`.
 
-## 提交模式
+## Usage
 
-| 模式 | Git 行为 | 删除文件 |
-| --- | --- | --- |
-| 仅上传变更文件 | `git add --ignore-removal .` | 不暂存 |
-| 上传全部文件 | `git add -A` | 暂存 |
+The script takes no command-line arguments. After starting it:
 
-提交信息通过参数数组传给 Git，不经过 Shell。脚本不会自动执行强制推送、重写历史或删除远端分支。没有暂存内容时会停止，不创建空提交。
+1. It prints a banner and checks GitHub for a newer release of UploadToGithub.
+2. It runs the four pre-flight checks and exits with code `1` if any of them fails.
+3. It prints the repository summary table.
+4. It asks for the upload type: `1` for changed files only (default, also chosen by pressing Enter) or `2` for all files including deletions.
+5. It asks for a commit message. Entering `q` exits without making any Git changes; an empty message exits with code `1`.
+6. It updates `.gitignore`, stages the files, lists the staged files, commits, pushes, and reports how many files were in the commit.
 
-## 安全边界
+### Staging modes
 
-- `.gitignore` 只能阻止尚未跟踪的文件；已经被 Git 跟踪的敏感文件不会因此自动消失。
-- 提交前仍应检查状态表和 `git diff --cached`，确认 Cookie、Token、私钥、数据库和本地配置没有进入暂存区。
-- HTTPS 远端 URL 在状态表中会移除内嵌用户名和凭据。
-- 推送使用当前仓库已经配置的上游，不创建或改写远端配置。
+| Choice | Prompt | Git command | Deleted files |
+| --- | --- | --- | --- |
+| `1` | Changed files only (recommended) | `git add --ignore-removal .` | Not staged |
+| `2` | All files, including deletions | `git add -A` | Staged |
 
-## 本地验证
+### Exit codes
+
+| Code | When |
+| --- | --- |
+| `0` | Push succeeded, or you quit with `q` / Ctrl+C |
+| `1` | A pre-flight check failed, the commit message was empty, nothing was staged, a Git step failed, or an unexpected error occurred |
+
+### Built-in configuration
+
+Settings live in the `Config` class at the top of `upload_to_github.py`.
+
+| Setting | Value |
+| --- | --- |
+| `EXCLUDE_FILES` | `upload_to_github.py`, `.DS_Store`, `*.pyc`, `__pycache__`, `.env`, `*.log` |
+| `LOCAL_VERSION` | `v2.0.0` |
+| `REPO_API_URL` | GitHub Releases API endpoint for the latest UploadToGithub release, used by the startup update check |
+
+`.gitignore` is amended only with entries from `EXCLUDE_FILES` that are not already present; existing lines are left untouched.
+
+### Safety boundaries
+
+- `.gitignore` only prevents untracked files from being added. Sensitive files that Git already tracks stay tracked and are not hidden by this tool.
+- Review the status table and run `git diff --cached` before confirming, and make sure cookies, tokens, private keys, databases and local configuration files are not staged.
+- The displayed remote URL has embedded HTTPS usernames and credentials stripped, but the actual Git remote configuration is never changed.
+- Pushing uses the upstream already configured for the current branch. The script does not force-push, rewrite history, delete remote branches or add remotes.
+- The startup update check is the only network request the script makes; failure to reach GitHub only prints a warning.
+
+## Project Structure
+
+```text
+UploadToGithub/
+├── upload_to_github.py          # interactive entry point and Git operations
+├── requirements.txt             # prettytable, colorama, requests
+├── tests/
+│   └── test_upload_to_github.py # offline unit tests
+├── .github/workflows/test.yml   # CI: compile check and unit tests
+├── UPDATE_SUMMARY.md            # v2.0.0 update notes
+├── CHANGELOG.md
+├── ROADMAP.md
+├── LICENSE
+└── README.md / README.zh-CN.md
+```
+
+## Development
 
 ```bash
+pip install -r requirements.txt
 python -m compileall -q upload_to_github.py tests
 python -m unittest discover -s tests -v
 ```
 
-测试覆盖命令参数隔离、提交信息、两种暂存模式、版本比较和远端凭据脱敏。测试不会执行真实提交或推送。
+GitHub Actions runs the same two commands on Python 3.11 for every push and pull request. The tests mock `subprocess.run` and make no network calls, commits or pushes; they cover argument-list isolation (no shell), commit message handling, the two staging modes, version comparison and remote URL credential redaction.
 
-## 文件
+## Documentation
 
-- `upload_to_github.py`：交互入口与 Git 操作
-- `tests/`：无网络单元测试
-- `UPDATE_SUMMARY.md`：v2.0.0 历史更新记录
+- [CHANGELOG.md](CHANGELOG.md) — notable changes (in Chinese)
+- [ROADMAP.md](ROADMAP.md) — planned work (in Chinese)
+- [UPDATE_SUMMARY.md](UPDATE_SUMMARY.md) — what changed in v2.0.0 (in Chinese)
 
-## 许可
+## License
 
-[MIT](LICENSE)
-
-<!-- repo-readme-standard:v1 -->
-## 仓库维护信息
-
-- 项目类型：Git 命令行工具
-- 当前状态：维护中
-- 可见性：public
-- 维护节奏：按月检查 Git 行为、凭据显示和依赖版本
-- 相关仓库：未发现功能相同、可直接合并的仓库
-- 维护边界：归档、删除、历史重写或强制推送需单独确认
-
----
-
-## 文档
-
-- [CHANGELOG.md](CHANGELOG.md) — 更新日志
-- [ROADMAP.md](ROADMAP.md) — 未来更新计划
-- [UPDATE_SUMMARY.md](UPDATE_SUMMARY.md) — v2.0.0 更新总结
+MIT — see [LICENSE](LICENSE).
