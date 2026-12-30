@@ -236,9 +236,11 @@ def sanitize_remote_url(remote_url: str) -> str:
         return remote_url
     parsed = urlsplit(remote_url)
     hostname = parsed.hostname or ""
+    if ":" in hostname:
+        hostname = f"[{hostname}]"
     if parsed.port:
         hostname = f"{hostname}:{parsed.port}"
-    return urlunsplit((parsed.scheme, hostname, parsed.path, parsed.query, parsed.fragment))
+    return urlunsplit((parsed.scheme, hostname, parsed.path, "", ""))
 
 
 def is_excluded(path: str) -> bool:
@@ -249,6 +251,18 @@ def is_excluded(path: str) -> bool:
 # ============================================================================
 # Git 信息展示
 # ============================================================================
+
+def tracking_summary() -> str:
+    """只使用本地跟踪引用，显示提交前的同步状态。"""
+    upstream, error = run_command(["git", "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}"])
+    if error or not upstream:
+        return "未设置上游"
+    counts, error = run_command(["git", "rev-list", "--left-right", "--count", "HEAD...@{upstream}"])
+    parts = (counts or "").split()
+    if error or len(parts) != 2 or not all(part.isdecimal() for part in parts):
+        return f"{upstream}（状态未知）"
+    return f"{upstream}（领先 {parts[0]}，落后 {parts[1]}）"
+
 
 def get_git_info_table() -> PrettyTable:
     """获取 Git 仓库信息表格"""
@@ -264,7 +278,8 @@ def get_git_info_table() -> PrettyTable:
     
     # 当前分支
     branch, _ = run_command(["git", "branch", "--show-current"])
-    table.add_row(["当前分支", branch])
+    table.add_row(["当前分支", branch or "分离 HEAD"])
+    table.add_row(["上游（本地记录）", tracking_summary()])
     
     # 远程仓库
     remote_url, _ = run_command(["git", "remote", "get-url", "origin"])

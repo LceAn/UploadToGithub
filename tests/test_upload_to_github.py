@@ -56,6 +56,26 @@ class HelperTests(unittest.TestCase):
             "https://github.com/example/project.git",
         )
 
+    def test_remote_display_omits_query_fragment_and_handles_ipv6(self):
+        self.assertEqual(upload.sanitize_remote_url("https://user:pass@[::1]:8443/a?key=demo#secret"),
+                         "https://[::1]:8443/a")
+        self.assertEqual(upload.sanitize_remote_url("git@example.test:org/repo.git"),
+                         "git@example.test:org/repo.git")
+
+    @patch("upload_to_github.run_command")
+    def test_tracking_summary_includes_local_counts_without_fetch(self, run):
+        run.side_effect = [("origin/main", None), ("2\t3", None)]
+        summary = upload.tracking_summary()
+        self.assertIn("origin/main", summary)
+        self.assertIn("领先 2", summary)
+        self.assertIn("落后 3", summary)
+        self.assertEqual(run.call_args_list[-1].args[0][-1], "HEAD...@{upstream}")
+
+    @patch("upload_to_github.run_command", return_value=(None, "not tracked"))
+    def test_tracking_summary_without_upstream(self, run):
+        self.assertEqual(upload.tracking_summary(), "未设置上游")
+        self.assertEqual(run.call_count, 1)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -10,6 +10,8 @@ English · [简体中文](README.zh-CN.md)
 
 UploadToGithub is a command-line helper for people who commit and push from a local working copy and want a visible checkpoint before anything leaves their machine. It runs four pre-flight checks (Git installed, Git identity configured, inside a repository, `origin` remote present), prints a status table of the repository, asks which staging mode to use and for a commit message, then runs plain `git add`, `git commit` and `git push`. Every Git call passes an argument list and never goes through a shell, and the tool has no force-push, history-rewrite or remote-modification path. The interface is interactive and its prompts and table labels are in Chinese.
 
+The status table reads ahead and behind counts from the local upstream reference. Run `git fetch` first for current counts. Displayed URLs omit credentials, queries and fragments.
+
 ## Features
 
 - Pre-flight checks: `git` available, `user.name` and `user.email` set, current directory inside a Git work tree, `origin` remote configured. Any failure stops the script before a single Git write.
