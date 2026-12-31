@@ -12,6 +12,18 @@ UploadToGithub is a command-line helper for people who commit and push from a lo
 
 The status table reads ahead and behind counts from the local upstream reference. Run `git fetch` first for current counts. Displayed URLs omit credentials, queries and fragments.
 
+## Preview before pushing
+
+```sh
+python upload_to_github.py --dry-run --repo ./app --repo ./docs --json
+python upload_to_github.py --dry-run --all
+python upload_to_github.py --message-template "chore({branch}): sync {date}"
+```
+
+Preview uses local Git status only, skips the update check and never stages files. It lists already staged changes, additions, skipped deletions, new ignore rules and conflicts per repository. A failed path or conflict produces exit code 1 while other results remain available. `--all` includes pending deletions. `commit` is a path estimate. Git attributes, nested ignore rules and subsequent edits can affect the final diff.
+
+For an interactive push, run from the repository root. Review partially staged files and tracked files matching an exclusion before typing `yes`. An empty message accepts the optional template. No batch push is performed.
+
 ## Features
 
 - Pre-flight checks: `git` available, `user.name` and `user.email` set, current directory inside a Git work tree, `origin` remote configured. Any failure stops the script before a single Git write.

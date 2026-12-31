@@ -12,6 +12,18 @@ UploadToGithub 面向习惯在本地仓库提交并推送的用户，在内容�
 
 状态表根据本地跟踪分支计算领先和落后的提交数。要查看最新差异，请先执行 `git fetch`。展示的远端地址会隐藏凭据、查询参数和片段。
 
+## 推送前预览
+
+```sh
+python upload_to_github.py --dry-run --repo ./app --repo ./docs --json
+python upload_to_github.py --dry-run --all
+python upload_to_github.py --message-template "chore({branch}): sync {date}"
+```
+
+预览只读本地 Git 状态，跳过更新检查，逐仓列出已暂存、拟暂存、跳过的删除、待追加的忽略规则和冲突。路径错误或冲突时仍输出其他仓库的结果，退出码为 1。`--all` 包含待删除文件。`commit` 为路径预估，Git 属性、嵌套忽略规则和后续编辑都可能影响最终差异。
+
+在仓库根目录运行交互式推送。对部分暂存、已跟踪且命中排除规则的文件，请先核对再输入 `yes`。可用回车接受模板生成的默认提交信息。批量操作仅供预览。
+
 ## 功能特性
 
 - 前置检查：`git` 可用、已设置 `user.name` 和 `user.email`、当前目录位于 Git 工作区、已配置 `origin` 远端。任何一项失败都会在写入 Git 之前终止。
